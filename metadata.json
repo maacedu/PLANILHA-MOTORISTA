@@ -1,0 +1,6 @@
+{
+  "name": "FrotaReg — Planilha de Motoristas",
+  "description": "Planilha operacional para controle de motoristas enviados para cadastro, com status, observações e exportação para Excel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

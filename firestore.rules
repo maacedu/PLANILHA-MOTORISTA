@@ -1,0 +1,106 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidStatus(status) {
+      return status in ['enviado', 'em_analise', 'pendente_doc', 'aprovado', 'recusado'];
+    }
+
+    function isValidDriver(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'cpf', 'phone', 'plate',
+          'submittedDate', 'status', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'cpf', 'phone', 'plate',
+          'submittedDate', 'status', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.name is string
+        && data.name.size() >= 1 && data.name.size() <= 120
+        && data.cpf is string
+        && data.cpf.size() <= 20
+        && data.phone is string
+        && data.phone.size() <= 30
+        && data.plate is string
+        && data.plate.size() <= 40
+        && data.submittedDate is string
+        && data.submittedDate.size() == 10
+        && data.submittedDate.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.status is string
+        && isValidStatus(data.status)
+        && data.notes is string
+        && data.notes.size() <= 1000
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isQuickStatusUpdate() {
+      return incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+    }
+
+    function isQuickNotesUpdate() {
+      return incoming().diff(existing()).affectedKeys().hasOnly(['notes', 'updatedAt']);
+    }
+
+    function isRowEditUpdate() {
+      return incoming().diff(existing()).affectedKeys().hasOnly([
+        'name', 'cpf', 'phone', 'plate', 'submittedDate', 'status', 'notes', 'updatedAt'
+      ]);
+    }
+
+    match /drivers/{driverId} {
+      allow get: if isSignedIn()
+        && isValidId(driverId)
+        && existing().ownerId == request.auth.uid;
+
+      allow list: if isSignedIn()
+        && resource.data.ownerId == request.auth.uid;
+
+      allow create: if isVerified()
+        && isValidId(driverId)
+        && isValidDriver(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerified()
+        && isValidId(driverId)
+        && isValidDriver(incoming())
+        && existing().ownerId == request.auth.uid
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (isQuickStatusUpdate() || isQuickNotesUpdate() || isRowEditUpdate());
+
+      allow delete: if isVerified()
+        && isValidId(driverId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}

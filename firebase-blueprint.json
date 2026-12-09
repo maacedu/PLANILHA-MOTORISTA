@@ -1,0 +1,88 @@
+{
+  "entities": {
+    "Driver": {
+      "title": "Driver",
+      "description": "Registro de motorista enviado para cadastro na planilha operacional.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "UID do usuário proprietário do registro.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Nome completo do motorista.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "cpf": {
+          "type": "string",
+          "description": "CPF do motorista (opcional).",
+          "minLength": 0,
+          "maxLength": 20
+        },
+        "phone": {
+          "type": "string",
+          "description": "Telefone ou WhatsApp de contato (opcional).",
+          "minLength": 0,
+          "maxLength": 30
+        },
+        "plate": {
+          "type": "string",
+          "description": "Placa ou tipo de veículo (opcional).",
+          "minLength": 0,
+          "maxLength": 40
+        },
+        "submittedDate": {
+          "type": "string",
+          "description": "Data em que o motorista foi enviado para cadastro (YYYY-MM-DD).",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "status": {
+          "type": "string",
+          "description": "Status atual do cadastro do motorista.",
+          "enum": ["enviado", "em_analise", "pendente_doc", "aprovado", "recusado"]
+        },
+        "notes": {
+          "type": "string",
+          "description": "Observações gerais sobre o cadastro ou pendências.",
+          "minLength": 0,
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de criação do servidor."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp da última atualização do servidor."
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "cpf",
+        "phone",
+        "plate",
+        "submittedDate",
+        "status",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/drivers/{driverId}": {
+      "schema": { "$ref": "#/entities/Driver" },
+      "description": "Coleção de registros de motoristas enviados para cadastro, isolada por ownerId."
+    }
+  }
+}
