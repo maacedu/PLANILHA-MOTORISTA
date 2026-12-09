@@ -47,7 +47,7 @@ interface SpreadsheetViewProps {
 }
 
 type FilterStatus = 'todos' | DriverStatus;
-type SortOption = 'recentes' | 'data_desc' | 'nome_asc' | 'status';
+type SortOption = 'data_asc' | 'data_desc' | 'nome_asc' | 'status';
 
 interface EditableCellProps {
   value: string;
@@ -135,7 +135,7 @@ export function SpreadsheetView({
 }: SpreadsheetViewProps) {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<FilterStatus>('todos');
-  const [sortBy, setSortBy] = useState<SortOption>('recentes');
+  const [sortBy, setSortBy] = useState<SortOption>('data_asc');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
@@ -208,12 +208,25 @@ export function SpreadsheetView({
     });
 
     const sorted = [...list];
-    if (sortBy === 'data_desc') {
-      sorted.sort((a, b) => b.submittedDate.localeCompare(a.submittedDate));
+    if (sortBy === 'data_asc') {
+      sorted.sort((a, b) => {
+        const dateCmp = a.submittedDate.localeCompare(b.submittedDate);
+        return dateCmp !== 0 ? dateCmp : a.createdAt - b.createdAt;
+      });
+    } else if (sortBy === 'data_desc') {
+      sorted.sort((a, b) => {
+        const dateCmp = b.submittedDate.localeCompare(a.submittedDate);
+        return dateCmp !== 0 ? dateCmp : b.createdAt - a.createdAt;
+      });
     } else if (sortBy === 'nome_asc') {
       sorted.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
     } else if (sortBy === 'status') {
-      sorted.sort((a, b) => a.status.localeCompare(b.status));
+      sorted.sort((a, b) => {
+        const statusCmp = a.status.localeCompare(b.status);
+        if (statusCmp !== 0) return statusCmp;
+        const dateCmp = a.submittedDate.localeCompare(b.submittedDate);
+        return dateCmp !== 0 ? dateCmp : a.createdAt - b.createdAt;
+      });
     }
     return sorted;
   }, [drivers, searchTerm, statusFilter, sortBy]);
@@ -290,7 +303,7 @@ export function SpreadsheetView({
         notes: newNotes,
       };
       const created = await addDriver(token, draft);
-      onDriversChange((prev) => [created, ...prev]);
+      onDriversChange((prev) => [...prev, created]);
       setNewName('');
       setNewVehicleType('');
       setNewPlate('');
@@ -313,7 +326,7 @@ export function SpreadsheetView({
       showFeedback('success', `Cadastro de "${updated.name}" atualizado.`);
     } else {
       const created = await addDriver(token, draft);
-      onDriversChange((prev) => [created, ...prev]);
+      onDriversChange((prev) => [...prev, created]);
       showFeedback('success', `Motorista "${created.name}" adicionado à planilha.`);
     }
   }
@@ -613,8 +626,8 @@ export function SpreadsheetView({
               aria-label="Ordenar planilha"
               className="h-9 px-3 text-sm bg-white border border-slate-300 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-600/20 focus:border-blue-600"
             >
-              <option value="recentes">Mais recentes primeiro</option>
-              <option value="data_desc">Data de envio</option>
+              <option value="data_asc">Por data (do primeiro ao último)</option>
+              <option value="data_desc">Por data (mais recentes primeiro)</option>
               <option value="nome_asc">Nome (A–Z)</option>
               <option value="status">Agrupar por status</option>
             </select>

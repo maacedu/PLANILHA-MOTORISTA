@@ -225,10 +225,10 @@ app.get('/api/auth/session', requireAuth, (_req: Request, res: Response) => {
   res.json({ authenticated: true });
 });
 
-// List all drivers
+// List all drivers ordered by date from first to last
 app.get('/api/drivers', requireAuth, (_req: Request, res: Response) => {
   const stmt = db.prepare(
-    'SELECT id, name, vehicle_type, plate, submitted_date, status, notes, created_at, updated_at FROM drivers ORDER BY created_at DESC LIMIT 1000'
+    'SELECT id, name, vehicle_type, plate, submitted_date, status, notes, created_at, updated_at FROM drivers ORDER BY submitted_date ASC, created_at ASC LIMIT 1000'
   );
   const rows = stmt.all() as unknown as DbDriverRow[];
   res.json({ drivers: rows.map(mapRow) });
@@ -310,7 +310,7 @@ app.post('/api/drivers/batch', requireAuth, (req: Request, res: Response) => {
       const status = ALLOWED_STATUSES.has(rawStatus) ? rawStatus : 'enviado';
       const notes = sanitizeField(item.notes, 1000);
       const id = crypto.randomUUID();
-      const ts = baseNow + (items.length - i);
+      const ts = baseNow + i;
 
       insertStmt.run(id, name, vehicleType, plate, submittedDate, status, notes, ts, ts);
       created.push({
